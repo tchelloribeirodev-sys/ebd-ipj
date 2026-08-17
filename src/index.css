@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  background: #F7F4EC;
+}
+
+body {
+  color: #1B2436;
+  -webkit-font-smoothing: antialiased;
+}
+
+.card {
+  background: white;
+  border: 1px solid rgba(27, 36, 54, 0.08);
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgba(27, 36, 54, 0.04);
+}
+
+.btn-primary {
+  background: #243356;
+  color: white;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  transition: background 0.15s ease;
+}
+.btn-primary:hover { background: #182238; }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-gold {
+  background: #C6972E;
+  color: #1B2436;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  transition: background 0.15s ease;
+}
+.btn-gold:hover { background: #E7C878; }
+
+.btn-ghost {
+  background: transparent;
+  color: #243356;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(36, 51, 86, 0.25);
+}
+.btn-ghost:hover { background: rgba(36, 51, 86, 0.06); }
+
+.input {
+  width: 100%;
+  border: 1px solid rgba(27, 36, 54, 0.18);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  background: white;
+  font-size: 0.95rem;
+}
+.input:focus {
+  outline: 2px solid #C6972E;
+  outline-offset: 1px;
+}
+
+:focus-visible {
+  outline: 2px solid #C6972E;
+  outline-offset: 2px;
+}

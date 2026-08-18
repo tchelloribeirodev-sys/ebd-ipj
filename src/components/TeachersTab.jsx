@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { listTeachers, listClasses, inviteTeacher, setTeacherClasses } from "../lib/api";
+import { listTeachers, listClasses, createUser, setTeacherClasses } from "../lib/api";
+import { generatePassword } from "../lib/generatePassword";
 
 export default function TeachersTab() {
   const [teachers, setTeachers] = useState([]);
@@ -8,10 +9,13 @@ export default function TeachersTab() {
 
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
+  const [password, setPassword] = useState(generatePassword());
+  const [showPassword, setShowPassword] = useState(true);
   const [selectedClasses, setSelectedClasses] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [createdTeacher, setCreatedTeacher] = useState(null); // { email, password, full_name }
+  const [copied, setCopied] = useState(false);
 
   const [editingTeacher, setEditingTeacher] = useState(null);
   const [editingClasses, setEditingClasses] = useState([]);
@@ -32,16 +36,17 @@ export default function TeachersTab() {
     setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   }
 
-  async function handleInvite(e) {
+  async function handleCreate(e) {
     e.preventDefault();
     setError("");
-    setSuccess("");
+    setCreatedTeacher(null);
     setSending(true);
     try {
-      await inviteTeacher({ email, full_name: fullName, class_ids: selectedClasses });
-      setSuccess(`Convite enviado para ${email}. Ele(a) vai receber um e-mail para definir a senha.`);
+      await createUser({ email, full_name: fullName, password, role: "teacher", class_ids: selectedClasses });
+      setCreatedTeacher({ email, password, full_name: fullName });
       setEmail("");
       setFullName("");
+      setPassword(generatePassword());
       setSelectedClasses([]);
       refresh();
     } catch (err) {
@@ -49,6 +54,28 @@ export default function TeachersTab() {
     } finally {
       setSending(false);
     }
+  }
+
+  function copyCredentials(cred) {
+    const text = `Acesso ao sistema da Escola Dominical\nE-mail: ${cred.email}\nSenha: ${cred.password}`;
+    navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  function mailtoLink(cred) {
+    const subject = encodeURIComponent("Seu acesso ao sistema da Escola Dominical");
+    const body = encodeURIComponent(
+      `Olá, ${cred.full_name}!\n\nSeu acesso ao sistema de presença da Escola Dominical foi criado.\n\nE-mail: ${cred.email}\nSenha: ${cred.password}\n\nVocê pode alterar a senha depois de entrar, no menu do seu nome.`
+    );
+    return `mailto:${cred.email}?subject=${subject}&body=${body}`;
+  }
+
+  function whatsappLink(cred) {
+    const text = encodeURIComponent(
+      `Olá, ${cred.full_name}! Seu acesso ao sistema da Escola Dominical:\nE-mail: ${cred.email}\nSenha: ${cred.password}`
+    );
+    return `https://wa.me/?text=${text}`;
   }
 
   function startEditPermissions(t) {
@@ -63,7 +90,7 @@ export default function TeachersTab() {
   }
 
   return (
-    <div className="grid md:grid-cols-[1fr,340px] gap-6">
+    <div className="grid md:grid-cols-[1fr,360px] gap-6">
       <div className="card divide-y divide-ink/8">
         {loading && <p className="p-5 text-sm text-ink/50">Carregando…</p>}
         {!loading && teachers.length === 0 && (
@@ -110,41 +137,93 @@ export default function TeachersTab() {
         ))}
       </div>
 
-      <form onSubmit={handleInvite} className="card p-5 space-y-3 h-fit">
-        <p className="font-semibold text-navy">Cadastrar professor</p>
-        <div>
-          <label className="block text-sm text-ink/70 mb-1">Nome completo</label>
-          <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
-        </div>
-        <div>
-          <label className="block text-sm text-ink/70 mb-1">E-mail</label>
-          <input type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </div>
-        <div>
-          <label className="block text-sm text-ink/70 mb-1">Turmas que vai atender</label>
-          <div className="flex flex-wrap gap-2">
-            {classes.map((c) => (
-              <label key={c.id} className="flex items-center gap-1.5 text-sm bg-parchment border border-ink/10 rounded-lg px-2.5 py-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={selectedClasses.includes(c.id)}
-                  onChange={() => toggleClass(selectedClasses, setSelectedClasses, c.id)}
-                />
-                {c.name}
-              </label>
-            ))}
-            {classes.length === 0 && <p className="text-sm text-ink/50">Cadastre uma turma primeiro.</p>}
+      <div className="space-y-4">
+        {createdTeacher && (
+          <div className="card p-5 space-y-3 border-sage/40">
+            <p className="font-semibold text-navy">Professor cadastrado!</p>
+            <p className="text-sm text-ink/70">
+              Envie o acesso para {createdTeacher.full_name.split(" ")[0]} por um destes meios:
+            </p>
+            <div className="bg-parchment/60 rounded-lg p-3 text-sm space-y-1">
+              <p><span className="text-ink/60">E-mail:</span> {createdTeacher.email}</p>
+              <p><span className="text-ink/60">Senha:</span> {createdTeacher.password}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => copyCredentials(createdTeacher)} className="btn-ghost text-sm px-3 py-1.5">
+                {copied ? "Copiado ✓" : "Copiar dados"}
+              </button>
+              <a href={mailtoLink(createdTeacher)} className="btn-ghost text-sm px-3 py-1.5">Enviar por e-mail</a>
+              <a href={whatsappLink(createdTeacher)} target="_blank" rel="noreferrer" className="btn-ghost text-sm px-3 py-1.5">Enviar por WhatsApp</a>
+            </div>
+            <button onClick={() => setCreatedTeacher(null)} className="text-xs text-ink/50 underline">
+              Fechar
+            </button>
           </div>
-        </div>
-        {error && <p className="text-sm text-rose">{error}</p>}
-        {success && <p className="text-sm text-sage">{success}</p>}
-        <button type="submit" disabled={sending} className="btn-gold w-full">
-          {sending ? "Enviando convite…" : "Enviar convite por e-mail"}
-        </button>
-        <p className="text-xs text-ink/50">
-          O professor recebe um e-mail com um link para definir a própria senha.
-        </p>
-      </form>
+        )}
+
+        <form onSubmit={handleCreate} className="card p-5 space-y-3 h-fit">
+          <p className="font-semibold text-navy">Cadastrar professor</p>
+          <div>
+            <label className="block text-sm text-ink/70 mb-1">Nome completo</label>
+            <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          </div>
+          <div>
+            <label className="block text-sm text-ink/70 mb-1">E-mail</label>
+            <input type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          </div>
+          <div>
+            <label className="block text-sm text-ink/70 mb-1">Senha</label>
+            <div className="flex gap-2">
+              <input
+                type={showPassword ? "text" : "password"}
+                className="input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+              />
+              <button type="button" onClick={() => setShowPassword((v) => !v)} className="btn-ghost text-sm px-2.5 shrink-0">
+                {showPassword ? "Ocultar" : "Ver"}
+              </button>
+            </div>
+            <div className="flex gap-2 mt-2">
+              <button type="button" onClick={() => setPassword(generatePassword())} className="btn-ghost text-xs px-2.5 py-1">
+                🔄 Gerar senha
+              </button>
+              <button
+                type="button"
+                onClick={() => { navigator.clipboard.writeText(password); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+                className="btn-ghost text-xs px-2.5 py-1"
+              >
+                {copied ? "Copiado ✓" : "📋 Copiar senha"}
+              </button>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm text-ink/70 mb-1">Turmas que vai atender</label>
+            <div className="flex flex-wrap gap-2">
+              {classes.map((c) => (
+                <label key={c.id} className="flex items-center gap-1.5 text-sm bg-parchment border border-ink/10 rounded-lg px-2.5 py-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedClasses.includes(c.id)}
+                    onChange={() => toggleClass(selectedClasses, setSelectedClasses, c.id)}
+                  />
+                  {c.name}
+                </label>
+              ))}
+              {classes.length === 0 && <p className="text-sm text-ink/50">Cadastre uma turma primeiro.</p>}
+            </div>
+          </div>
+          {error && <p className="text-sm text-rose">{error}</p>}
+          <button type="submit" disabled={sending} className="btn-gold w-full">
+            {sending ? "Cadastrando…" : "Cadastrar professor"}
+          </button>
+          <p className="text-xs text-ink/50">
+            Depois de cadastrar, você pode copiar o e-mail e a senha ou enviar direto por e-mail/WhatsApp.
+          </p>
+        </form>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,6 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 import { AuthProvider, useAuth } from "./lib/AuthContext";
 import Login from "./pages/Login.jsx";
-import AcceptInvite from "./pages/AcceptInvite.jsx";
 import AdminDashboard from "./pages/AdminDashboard.jsx";
 import TeacherDashboard from "./pages/TeacherDashboard.jsx";
 import Layout from "./components/Layout.jsx";
@@ -20,7 +19,6 @@ function Gate() {
   if (!session) {
     return (
       <Routes>
-        <Route path="/aceitar-convite" element={<AcceptInvite />} />
         <Route path="*" element={<Login />} />
       </Routes>
     );
@@ -38,7 +36,6 @@ function Gate() {
   return (
     <Layout>
       <Routes>
-        <Route path="/aceitar-convite" element={<Navigate to="/" replace />} />
         {isAdmin ? (
           <Route path="*" element={<AdminDashboard />} />
         ) : (

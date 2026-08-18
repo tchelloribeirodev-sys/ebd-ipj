@@ -40,18 +40,25 @@ export async function setTeacherClasses(teacherId, classIds) {
   }
 }
 
-export async function inviteTeacher({ email, full_name, class_ids }) {
+// ---------- Administradores ----------
+export async function listAdmins() {
+  const { data, error } = await supabase.from("profiles").select("*").eq("role", "admin").order("full_name");
+  if (error) throw error;
+  return data;
+}
+
+// ---------- Criação de usuários (professor ou admin) ----------
+export async function createUser({ email, full_name, password, role, class_ids }) {
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData.session?.access_token;
-  const { data, error } = await supabase.functions.invoke("invite-teacher", {
-    body: { email, full_name, class_ids },
+  const { data, error } = await supabase.functions.invoke("create-user", {
+    body: { email, full_name, password, role, class_ids },
     headers: { Authorization: `Bearer ${token}` },
   });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
   return data;
 }
-
 // ---------- Alunos ----------
 export async function listStudents(classId) {
   let query = supabase.from("students").select("*, classes(name)").order("full_name");

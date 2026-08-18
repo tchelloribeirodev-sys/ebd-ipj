@@ -52,7 +52,7 @@ export default function Login() {
           </button>
         </form>
         <p className="text-xs text-center text-ink/50 mt-5">
-          Professores recebem o acesso por convite do administrador.
+          Professores recebem o e-mail e a senha de acesso do administrador.
         </p>
       </div>
     </div>

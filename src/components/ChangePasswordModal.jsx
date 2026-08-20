@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import PasswordInput from "./PasswordInput.jsx";
 
 export default function ChangePasswordModal({ onClose }) {
   const [password, setPassword] = useState("");
@@ -43,11 +44,11 @@ export default function ChangePasswordModal({ onClose }) {
             <p className="font-display text-xl text-navy">Alterar senha</p>
             <div>
               <label className="block text-sm font-medium text-ink/80 mb-1">Nova senha</label>
-              <input type="password" required className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <div>
               <label className="block text-sm font-medium text-ink/80 mb-1">Confirmar senha</label>
-              <input type="password" required className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              <PasswordInput required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
             {error && <p className="text-sm text-rose">{error}</p>}
             <div className="flex gap-2">

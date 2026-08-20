@@ -44,7 +44,7 @@ export default function ClassesTab() {
   }
 
   async function handleDelete(id) {
-    if (!confirm("Excluir esta turma? Os alunos vinculados ficarão sem turma.")) return;
+    if (!confirm("Excluir esta turma? Os alunos vinculados deixarão de pertencer a ela (mas continuam cadastrados, e o histórico de presença é mantido).")) return;
     await deleteClass(id);
     refresh();
   }

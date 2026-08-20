@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { listAdmins, createUser } from "../lib/api";
+import { listAdmins, createUser, deleteUser } from "../lib/api";
 import { generatePassword } from "../lib/generatePassword";
 import { useAuth } from "../lib/AuthContext";
+import PasswordInput from "./PasswordInput.jsx";
 
 export default function AdminsTab() {
   const { profile } = useAuth();
@@ -11,11 +12,12 @@ export default function AdminsTab() {
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState(generatePassword());
-  const [showPassword, setShowPassword] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [createdAdmin, setCreatedAdmin] = useState(null); // { email, password, full_name }
   const [copied, setCopied] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [search, setSearch] = useState("");
 
   async function refresh() {
     setLoading(true);
@@ -46,6 +48,17 @@ export default function AdminsTab() {
     }
   }
 
+  async function handleDelete(admin) {
+    setDeleteError("");
+    if (!confirm(`Excluir o administrador ${admin.full_name}? Essa ação não pode ser desfeita.`)) return;
+    try {
+      await deleteUser(admin.id);
+      refresh();
+    } catch (err) {
+      setDeleteError(err.message);
+    }
+  }
+
   function copyCredentials(cred) {
     const text = `Acesso de administrador ao sistema da Escola Dominical\nE-mail: ${cred.email}\nSenha: ${cred.password}`;
     navigator.clipboard.writeText(text);
@@ -68,23 +81,43 @@ export default function AdminsTab() {
     return `https://wa.me/?text=${text}`;
   }
 
+  function normalize(str) {
+    return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  const filteredAdmins = admins.filter((a) => normalize(a.full_name).includes(normalize(search)));
+
   return (
     <div className="grid md:grid-cols-[1fr,360px] gap-6">
-      <div className="card divide-y divide-ink/8">
-        {loading && <p className="p-5 text-sm text-ink/50">Carregando…</p>}
-        {!loading && admins.length === 0 && (
-          <p className="p-5 text-sm text-ink/50">Nenhum administrador cadastrado ainda.</p>
-        )}
-        {admins.map((a) => (
-          <div key={a.id} className="p-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold text-navy">
-                {a.full_name} {a.id === profile?.id && <span className="text-xs text-ink/40 font-normal">(você)</span>}
-              </p>
-              <p className="text-sm text-ink/60">Administrador</p>
+      <div className="space-y-3">
+        <input
+          className="input"
+          placeholder="🔍 Buscar administrador por nome…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <div className="card divide-y divide-ink/8">
+          {loading && <p className="p-5 text-sm text-ink/50">Carregando…</p>}
+          {!loading && filteredAdmins.length === 0 && (
+            <p className="p-5 text-sm text-ink/50">Nenhum administrador encontrado.</p>
+          )}
+          {deleteError && <p className="p-4 text-sm text-rose">{deleteError}</p>}
+          {filteredAdmins.map((a) => (
+            <div key={a.id} className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold text-navy">
+                  {a.full_name} {a.id === profile?.id && <span className="text-xs text-ink/40 font-normal">(você)</span>}
+                </p>
+                <p className="text-sm text-ink/60">Administrador</p>
+              </div>
+              {a.id !== profile?.id && (
+                <button onClick={() => handleDelete(a)} className="text-sm text-rose px-2 shrink-0">
+                  Excluir
+                </button>
+              )}
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -126,19 +159,12 @@ export default function AdminsTab() {
           </div>
           <div>
             <label className="block text-sm text-ink/70 mb-1">Senha</label>
-            <div className="flex gap-2">
-              <input
-                type={showPassword ? "text" : "password"}
-                className="input"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-              />
-              <button type="button" onClick={() => setShowPassword((v) => !v)} className="btn-ghost text-sm px-2.5 shrink-0">
-                {showPassword ? "Ocultar" : "Ver"}
-              </button>
-            </div>
+            <PasswordInput
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+            />
             <div className="flex gap-2 mt-2">
               <button type="button" onClick={() => setPassword(generatePassword())} className="btn-ghost text-xs px-2.5 py-1">
                 🔄 Gerar senha

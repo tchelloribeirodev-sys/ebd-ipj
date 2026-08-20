@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import PasswordInput from "../components/PasswordInput.jsx";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -37,10 +38,8 @@ export default function Login() {
           </div>
           <div>
             <label className="block text-sm font-medium text-ink/80 mb-1">Senha</label>
-            <input
-              type="password"
+            <PasswordInput
               required
-              className="input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"

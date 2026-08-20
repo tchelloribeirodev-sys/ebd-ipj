@@ -1,21 +1,23 @@
 import { useEffect, useState } from "react";
-import { listTeachers, listClasses, createUser, setTeacherClasses } from "../lib/api";
+import { listTeachers, listClasses, createUser, setTeacherClasses, deleteUser } from "../lib/api";
 import { generatePassword } from "../lib/generatePassword";
+import PasswordInput from "./PasswordInput.jsx";
 
 export default function TeachersTab() {
   const [teachers, setTeachers] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState(generatePassword());
-  const [showPassword, setShowPassword] = useState(true);
   const [selectedClasses, setSelectedClasses] = useState([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [createdTeacher, setCreatedTeacher] = useState(null); // { email, password, full_name }
   const [copied, setCopied] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const [editingTeacher, setEditingTeacher] = useState(null);
   const [editingClasses, setEditingClasses] = useState([]);
@@ -78,6 +80,17 @@ export default function TeachersTab() {
     return `https://wa.me/?text=${text}`;
   }
 
+  async function handleDelete(teacher) {
+    setDeleteError("");
+    if (!confirm(`Excluir o professor ${teacher.full_name}? O histórico de presença que ele registrou é mantido.`)) return;
+    try {
+      await deleteUser(teacher.id);
+      refresh();
+    } catch (err) {
+      setDeleteError(err.message);
+    }
+  }
+
   function startEditPermissions(t) {
     setEditingTeacher(t.id);
     setEditingClasses(t.class_teachers?.map((ct) => ct.class_id) || []);
@@ -89,14 +102,28 @@ export default function TeachersTab() {
     refresh();
   }
 
+  function normalize(str) {
+    return (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  const filteredTeachers = teachers.filter((t) => normalize(t.full_name).includes(normalize(search)));
+
   return (
     <div className="grid md:grid-cols-[1fr,360px] gap-6">
-      <div className="card divide-y divide-ink/8">
-        {loading && <p className="p-5 text-sm text-ink/50">Carregando…</p>}
-        {!loading && teachers.length === 0 && (
-          <p className="p-5 text-sm text-ink/50">Nenhum professor cadastrado ainda.</p>
-        )}
-        {teachers.map((t) => (
+      <div className="space-y-3">
+        <input
+          className="input"
+          placeholder="🔍 Buscar professor por nome…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <div className="card divide-y divide-ink/8">
+          {loading && <p className="p-5 text-sm text-ink/50">Carregando…</p>}
+          {!loading && filteredTeachers.length === 0 && (
+            <p className="p-5 text-sm text-ink/50">Nenhum professor encontrado.</p>
+          )}
+          {deleteError && <p className="p-4 text-sm text-rose">{deleteError}</p>}
+          {filteredTeachers.map((t) => (
           <div key={t.id} className="p-4">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -107,9 +134,14 @@ export default function TeachersTab() {
                     : "Sem turma vinculada"}
                 </p>
               </div>
-              <button onClick={() => startEditPermissions(t)} className="btn-ghost text-sm px-3 py-1">
-                Permissões
-              </button>
+              <div className="flex gap-2 shrink-0">
+                <button onClick={() => startEditPermissions(t)} className="btn-ghost text-sm px-3 py-1">
+                  Permissões
+                </button>
+                <button onClick={() => handleDelete(t)} className="text-sm text-rose px-2">
+                  Excluir
+                </button>
+              </div>
             </div>
 
             {editingTeacher === t.id && (
@@ -135,6 +167,7 @@ export default function TeachersTab() {
             )}
           </div>
         ))}
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -173,19 +206,12 @@ export default function TeachersTab() {
           </div>
           <div>
             <label className="block text-sm text-ink/70 mb-1">Senha</label>
-            <div className="flex gap-2">
-              <input
-                type={showPassword ? "text" : "password"}
-                className="input"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={8}
-              />
-              <button type="button" onClick={() => setShowPassword((v) => !v)} className="btn-ghost text-sm px-2.5 shrink-0">
-                {showPassword ? "Ocultar" : "Ver"}
-              </button>
-            </div>
+            <PasswordInput
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+            />
             <div className="flex gap-2 mt-2">
               <button type="button" onClick={() => setPassword(generatePassword())} className="btn-ghost text-xs px-2.5 py-1">
                 🔄 Gerar senha
